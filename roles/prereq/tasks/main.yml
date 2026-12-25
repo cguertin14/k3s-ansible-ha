@@ -4,14 +4,25 @@
     state: disabled
   when: ansible_facts['distribution'] | default('') in ['CentOS', 'Red Hat Enterprise Linux']
 
-- name: Increase inotify limits
+- name: Remove legacy inotify settings from sysctl.conf
+  sysctl:
+    name: "{{ item }}"
+    state: absent
+    sysctl_file: /etc/sysctl.conf
+    reload: no
+  loop:
+    - fs.inotify.max_user_instances
+    - fs.inotify.max_user_watches
+
+- name: Persist inotify limits for systemd-sysctl
   sysctl:
     name: "{{ item.name }}"
     value: "{{ item.value }}"
+    sysctl_file: /etc/sysctl.d/99-inotify.conf
     state: present
     reload: yes
   loop:
-    - { name: fs.inotify.max_user_instances, value: "512" }
+    - { name: fs.inotify.max_user_instances, value: "1024" }
     - { name: fs.inotify.max_user_watches, value: "524288" }
 
 - name: Enable IPv4 forwarding
